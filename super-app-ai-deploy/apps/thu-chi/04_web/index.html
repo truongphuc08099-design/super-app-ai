@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quản lý Thu Chi</title>
+  <style>
+    :root {
+      --bg: #07111c; --card: #0f1d2e; --border: rgba(148,163,184,0.16);
+      --text: #f1f5f9; --muted: #94a3b8; --green: #10b981; --red: #ef4444; --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 680px; margin: 0 auto; padding: 16px 14px 48px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    header h1 { margin: 0; font-size: 20px; }
+    .pill { font-size: 11.5px; padding: 4px 10px; border-radius: 999px; background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .stat .lbl { font-size: 11.5px; color: var(--muted); }
+    .stat .val { font-size: 16px; font-weight: 700; margin-top: 4px; word-break: break-word; }
+    .green { color: var(--green); } .red { color: var(--red); } .sky { color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+    .card h2 { margin: 0 0 12px; font-size: 15px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    input, select, button {
+      width: 100%; padding: 10px 12px; border-radius: 10px; font-size: 14px; font-family: inherit;
+    }
+    input, select { background: #081220; color: var(--text); border: 1px solid var(--border); }
+    .btn { background: var(--green); color: #04130d; border: none; font-weight: 700; cursor: pointer; }
+    .btn:active { opacity: 0.85; }
+    .filters { display: flex; gap: 8px; margin-bottom: 10px; }
+    .filters button { background: #14263c; color: var(--muted); border: 1px solid var(--border); font-weight: 600; cursor: pointer; padding: 8px; }
+    .filters button.active { background: rgba(16,185,129,0.2); color: #6ee7b7; border-color: var(--green); }
+    .tx { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .tx:last-child { border-bottom: none; }
+    .tx-cat { font-weight: 600; font-size: 14px; }
+    .tx-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .tx-right { text-align: right; display: flex; align-items: center; gap: 10px; }
+    .del { width: auto; padding: 5px 9px; background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); cursor: pointer; font-size: 12px; }
+    .empty { text-align: center; color: var(--muted); padding: 18px 0; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>💰 Quản lý Thu Chi</h1>
+      <span class="pill">CSDL riêng • Web & APK</span>
+    </header>
+
+    <section class="summary">
+      <div class="stat"><div class="lbl">Tổng Thu</div><div class="val green" id="sumIncome">0 đ</div></div>
+      <div class="stat"><div class="lbl">Tổng Chi</div><div class="val red" id="sumExpense">0 đ</div></div>
+      <div class="stat"><div class="lbl">Số Dư</div><div class="val sky" id="sumBalance">0 đ</div></div>
+    </section>
+
+    <section class="card">
+      <h2>+ Thêm giao dịch mới</h2>
+      <form id="txForm">
+        <div class="row">
+          <select id="txType">
+            <option value="expense">💸 Khoản Chi</option>
+            <option value="income">💵 Khoản Thu</option>
+          </select>
+          <input type="number" id="txAmount" placeholder="Số tiền (VNĐ)" min="1" step="any" required />
+        </div>
+        <div class="row">
+          <input type="text" id="txCategory" placeholder="Danh mục (Ăn uống, Lương...)" required />
+          <input type="date" id="txDate" />
+        </div>
+        <div style="margin-bottom:10px">
+          <input type="text" id="txNote" placeholder="Ghi chú (tùy chọn)" />
+        </div>
+        <button class="btn" type="submit">Lưu giao dịch</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0">Lịch sử giao dịch</h2>
+        <button style="width:auto;padding:6px 10px;background:#14263c;color:#cbd5e1;border:1px solid var(--border);cursor:pointer" onclick="loadData()">🔄 Tải lại</button>
+      </div>
+      <div class="filters">
+        <button class="active" data-filter="">Tất cả</button>
+        <button data-filter="income">Thu</button>
+        <button data-filter="expense">Chi</button>
+      </div>
+      <div id="txList"></div>
+    </section>
+  </div>
+
+  <script>
+    let currentFilter = "";
+    const fmt = (n) => Number(n || 0).toLocaleString("vi-VN") + " đ";
+    document.getElementById("txDate").value = new Date().toISOString().slice(0, 10);
+
+    async function loadData() {
+      const [sumRes, listRes] = await Promise.all([
+        fetch("./api/summary"),
+        fetch("./api/transactions" + (currentFilter ? `?tx_type=${currentFilter}` : "")),
+      ]);
+      const sum = await sumRes.json();
+      const list = await listRes.json();
+
+      document.getElementById("sumIncome").textContent = fmt(sum.total_income);
+      document.getElementById("sumExpense").textContent = fmt(sum.total_expense);
+      document.getElementById("sumBalance").textContent = fmt(sum.balance);
+
+      const box = document.getElementById("txList");
+      if (!list.items || !list.items.length) {
+        box.innerHTML = `<div class="empty">Chưa có giao dịch nào. Hãy thêm khoản đầu tiên ở trên!</div>`;
+        return;
+      }
+      box.innerHTML = list.items.map((t) => `
+        <div class="tx">
+          <div>
+            <div class="tx-cat">${t.tx_type === "income" ? "💵" : "💸"} ${t.category}</div>
+            <div class="tx-meta">${t.tx_date}${t.note ? " • " + t.note : ""}</div>
+          </div>
+          <div class="tx-right">
+            <strong class="${t.tx_type === "income" ? "green" : "red"}">${t.tx_type === "income" ? "+" : "-"}${fmt(t.amount)}</strong>
+            <button class="del" onclick="removeTx(${t.id})">Xóa</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("txForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        tx_type: document.getElementById("txType").value,
+        amount: parseFloat(document.getElementById("txAmount").value),
+        category: document.getElementById("txCategory").value.trim(),
+        note: document.getElementById("txNote").value.trim(),
+        tx_date: document.getElementById("txDate").value,
+      };
+      const res = await fetch("./api/transactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        document.getElementById("txAmount").value = "";
+        document.getElementById("txNote").value = "";
+        loadData();
+      } else {
+        alert("Không lưu được giao dịch!");
+      }
+    });
+
+    window.removeTx = async (id) => {
+      await fetch(`./api/transactions/${id}`, { method: "DELETE" });
+      loadData();
+    };
+
+    document.querySelectorAll(".filters button").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".filters button").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        currentFilter = b.dataset.filter;
+        loadData();
+      });
+    });
+
+    loadData();
+  </script>
+</body>
+</html>

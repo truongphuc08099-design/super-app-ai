@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: super-app-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: CLOUD_MODE
+        value: "1"
+      - key: AI_PROVIDER
+        value: "gemini"
+      - key: AI_MODEL
+        value: "gemini-2.5-flash"

@@ -1,0 +1,12 @@
+{
+  "slug": "thu-chi",
+  "verified_at": "2026-12-25T02:09:45",
+  "gates": {
+    "01_spec": "PASS",
+    "03_database": "PASS",
+    "02_backend": "PASS",
+    "04_web": "PASS",
+    "05_mobile_apk": "PASS",
+    "06_verify": "PASS"
+  }
+}

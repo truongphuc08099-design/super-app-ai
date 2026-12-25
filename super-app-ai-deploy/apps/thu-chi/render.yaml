@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: thu-chi-app
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health

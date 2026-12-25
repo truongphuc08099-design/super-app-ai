@@ -1,0 +1,10 @@
+{
+  "slug": "thu-chi",
+  "name": "Quản lý Thu Chi",
+  "description": "Ghi chép thu chi cá nhân, tổng hợp số dư tức thì — dùng chung CSDL riêng giữa Web App và Mobile APK.",
+  "icon": "💰",
+  "color": "#10b981",
+  "version": "1.0.0",
+  "source_mode": "antigravity",
+  "has_mobile": true
+}

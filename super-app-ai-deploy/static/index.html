@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super App AI — ICM Architect Hub</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">⚡</div>
+      <div>
+        <h1>Super App AI</h1>
+        <p class="subtitle">ICM Architect Hub • Web App + Mobile APK + CSDL riêng</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn btn-primary" id="btnOpenCreate">+ Tạo App Mới</button>
+      <button class="btn btn-ghost" id="btnRescan" title="Quét lại thư mục apps/ sau khi Antigravity xây/sửa">🔄 Quét lại App</button>
+      <button class="btn btn-ghost" id="btnOpenSettings">⚙️ Cài đặt & Cloudflare</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Status Strip -->
+    <section class="status-strip" id="statusStrip">
+      <div class="status-pill" id="pillAi">🤖 AI Cách 1: Đang kiểm tra...</div>
+      <div class="status-pill" id="pillSdk">📱 Android APK: Đang kiểm tra...</div>
+      <div class="status-pill status-pill-wide" id="pillUrl">🌐 URL: Đang tải...</div>
+    </section>
+
+    <!-- Live ICM Pipeline Run Tracker -->
+    <section class="icm-tracker hidden" id="icmTracker">
+      <div class="tracker-header">
+        <div>
+          <span class="badge badge-accent">ICM ARCHITECT PIPELINE</span>
+          <h3 id="trackerTitle">Đang xây dựng ứng dụng...</h3>
+        </div>
+        <button class="btn btn-sm btn-ghost" id="btnCloseTracker">Ẩn</button>
+      </div>
+      <div class="steps-grid" id="trackerSteps"></div>
+      <div class="tracker-error hidden" id="trackerError"></div>
+    </section>
+
+    <!-- Home App Launcher -->
+    <section class="launcher-section">
+      <div class="section-head">
+        <div>
+          <h2>Màn hình chính — Ứng dụng của bạn</h2>
+          <p class="muted">Mỗi ứng dụng là 1 thư mục độc lập trong <code>apps/</code>, có CSDL riêng dùng chung giữa Web và Mobile APK.</p>
+        </div>
+        <span class="count-chip" id="appCountChip">0 ứng dụng</span>
+      </div>
+
+      <div class="app-grid" id="appGrid"></div>
+    </section>
+
+    <!-- Recent ICM History -->
+    <section class="history-section" id="historySection">
+      <div class="section-head">
+        <h3>Lịch sử chạy ICM Architect gần đây</h3>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="empty-inline">Chưa có phiên xây app tự động nào.</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: CREATE NEW APP (Mode 1 + Mode 3) -->
+  <div class="modal-backdrop hidden" id="modalCreate">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Tạo Ứng Dụng Mới (Web + Mobile APK)</h2>
+        <button class="icon-close" data-close="modalCreate">✕</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="mode1">🤖 Cách 1: AI API tự xây (6 bước ICM)</button>
+        <button class="tab" data-tab="mode3">🛠️ Cách 3: Tạo khung cho Antigravity xây</button>
+      </div>
+
+      <!-- Tab Mode 1 -->
+      <div class="tab-panel" id="panelMode1">
+        <p class="hint">
+          Super App sẽ gọi AI API (Gemini / OpenAI) chạy tuần tự 6 bước ICM (`01_spec` → `03_database` → `02_backend` → `04_web` → `05_mobile` → `06_verify`), kiểm tra lỗi tự động ở từng cửa rồi ghim lên Màn hình chính.
+        </p>
+        <div class="form-group">
+          <label>Tên ứng dụng</label>
+          <input type="text" id="m1Name" placeholder="VD: Quản lý Công việc, Sổ Nợ Khách Hàng, Nhật ký Tập Gym..." />
+        </div>
+        <div class="form-group">
+          <label>Mô tả chi tiết tính năng & dữ liệu cần lưu</label>
+          <textarea id="m1Prompt" rows="4" placeholder="VD: Tạo app quản lý công việc hàng ngày gồm tiêu đề, mức ưu tiên (Cao/Trung bình/Thấp), hạn chót, trạng thái hoàn thành, lọc theo trạng thái và thống kê phần trăm hoàn thành."></textarea>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="m1BuildApk" checked />
+          <span>Tự động biên dịch file cài đặt Android <code>.apk</code> sau khi hoàn thành</span>
+        </label>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close="modalCreate">Hủy</button>
+          <button class="btn btn-primary" id="btnRunMode1">🚀 Bắt đầu xây bằng AI API</button>
+        </div>
+      </div>
+
+      <!-- Tab Mode 3 -->
+      <div class="tab-panel hidden" id="panelMode3">
+        <p class="hint">
+          Tạo sẵn bộ khung thư mục chuẩn ICM Architect (`apps/&lt;slug&gt;/`) kèm `AGENTS.md`, `Dockerfile`, `render.yaml` và sinh sẵn **Prompt chuẩn** để bạn dán cho **Antigravity** xây hoàn chỉnh không tốn API Key.
+        </p>
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label>Tên ứng dụng</label>
+            <input type="text" id="m3Name" placeholder="VD: Quản lý Kho Mini" />
+          </div>
+          <div class="form-group" style="width:90px">
+            <label>Icon</label>
+            <input type="text" id="m3Icon" value="✨" />
+          </div>
+          <div class="form-group" style="width:90px">
+            <label>Màu</label>
+            <input type="color" id="m3Color" value="#6366f1" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Mô tả yêu cầu gửi Antigravity</label>
+          <textarea id="m3Prompt" rows="4" placeholder="Mô tả các màn hình, dữ liệu cần lưu trong CSDL riêng và các thao tác chính..."></textarea>
+        </div>
+        <div class="prompt-output hidden" id="m3ResultBox">
+          <div class="prompt-output-head">
+            <span>✅ Đã tạo khung ICM! Copy đoạn dưới dán vào khung chat Antigravity:</span>
+            <button class="btn btn-sm btn-primary" id="btnCopyM3Prompt">📋 Copy Prompt</button>
+          </div>
+          <pre id="m3PromptText"></pre>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close="modalCreate">Đóng</button>
+          <button class="btn btn-primary" id="btnRunMode3">📁 Tạo khung ICM & Sinh Prompt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: APP INSPECTOR (Web + APK + QR + Isolated DB + Antigravity Edit) -->
+  <div class="modal-backdrop hidden" id="modalApp">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div class="app-modal-title">
+          <span class="app-icon-sm" id="detailIcon">🧩</span>
+          <div>
+            <h2 id="detailName">Chi tiết ứng dụng</h2>
+            <p class="subtitle" id="detailSlug"></p>
+          </div>
+        </div>
+        <button class="icon-close" data-close="modalApp">✕</button>
+      </div>
+
+      <div class="detail-body">
+        <p class="detail-desc" id="detailDesc"></p>
+
+        <div class="detail-grid">
+          <!-- Web & Mobile APK Card -->
+          <div class="detail-card">
+            <h3>🌐 Web App & 📱 Mobile Android (.apk)</h3>
+            <div class="btn-row">
+              <a class="btn btn-primary" id="detailOpenWeb" href="#" target="_blank">🚀 Mở Web App</a>
+              <button class="btn btn-accent" id="btnBuildApk">🔨 Build / Rebuild APK</button>
+              <a class="btn btn-success hidden" id="detailDownloadApk" href="#">⬇️ Tải .APK</a>
+            </div>
+
+            <div class="form-group" style="margin-top:12px">
+              <label>URL máy chủ nhúng vào file .APK (ưu tiên Cloudflare Worker cố định)</label>
+              <input type="text" id="detailApkUrl" placeholder="https://superapp.estt.workers.dev/apps/..." />
+            </div>
+
+            <div class="apk-meta" id="detailApkMeta"></div>
+
+            <div class="qr-box" id="detailQrBox">
+              <img id="detailQrImg" alt="QR Code" />
+              <div class="qr-info">
+                <strong id="detailQrLabel">Quét bằng điện thoại Android để tải .APK</strong>
+                <div class="btn-row" style="margin-top:8px">
+                  <button class="btn btn-sm btn-ghost" id="btnQrApk">QR Tải APK</button>
+                  <button class="btn btn-sm btn-ghost" id="btnQrWeb">QR Mở Web</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Isolated Database & ICM Folders Card -->
+          <div class="detail-card">
+            <h3>🗄️ CSDL riêng (Dùng chung Web & Mobile)</h3>
+            <div class="kv-line"><span>File CSDL:</span> <code id="detailDbPath"></code></div>
+            <div class="kv-line"><span>Dung lượng:</span> <strong id="detailDbSize"></strong></div>
+            <div class="table-chips" id="detailDbTables"></div>
+
+            <h3 style="margin-top:16px">📂 Cấu trúc ICM Architect</h3>
+            <div class="icm-badges" id="detailIcmFolders"></div>
+
+            <h3 style="margin-top:16px">🛠️ Nâng cấp bằng Antigravity (Cách 3)</h3>
+            <button class="btn btn-sm btn-ghost" id="btnCopyEditPrompt">📋 Copy Prompt nâng cấp app này</button>
+          </div>
+        </div>
+
+        <div class="detail-footer">
+          <button class="btn btn-danger btn-sm" id="btnDeleteApp">🗑️ Xóa hoàn toàn App & CSDL riêng</button>
+          <button class="btn btn-ghost" data-close="modalApp">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS (AI Engine + Cloudflare Tunnel/Worker) -->
+  <div class="modal-backdrop hidden" id="modalSettings">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2>⚙️ Cài đặt AI Engine & Cloudflare</h2>
+        <button class="icon-close" data-close="modalSettings">✕</button>
+      </div>
+
+      <div class="settings-grid">
+        <!-- AI Engine Settings -->
+        <div class="detail-card">
+          <h3>🤖 AI Engine (Cách 1 — Tự xây App)</h3>
+          <div class="form-group">
+            <label>Nhà cung cấp</label>
+            <select id="cfgAiProvider">
+              <option value="gemini">Google Gemini API (Có gói miễn phí)</option>
+              <option value="openai_compatible">OpenAI / OpenRouter / Groq / Ollama</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>API Key (để trống nếu giữ nguyên key đã lưu)</label>
+            <input type="password" id="cfgAiKey" placeholder="AIzaSy... hoặc sk-..." />
+          </div>
+          <div class="form-group">
+            <label>Model</label>
+            <input type="text" id="cfgAiModel" value="gemini-2.5-flash" />
+          </div>
+          <div class="form-group">
+            <label>Base URL (chỉ dùng cho OpenAI-compatible / Ollama)</label>
+            <input type="text" id="cfgAiBaseUrl" placeholder="VD: https://api.openai.com/v1 hoặc http://127.0.0.1:11434/v1" />
+          </div>
+          <button class="btn btn-primary" id="btnSaveAi">💾 Lưu cấu hình AI</button>
+        </div>
+
+        <!-- Cloudflare Settings -->
+        <div class="detail-card">
+          <h3>☁️ Cloudflare Tunnel & Worker KV (Link cố định)</h3>
+          <div class="tunnel-status-box" id="cfgTunnelStatus">Đang tải trạng thái tunnel...</div>
+          <div class="btn-row" style="margin:10px 0">
+            <button class="btn btn-sm btn-primary" id="btnStartQuickTunnel">▶️ Bật Quick Tunnel</button>
+            <button class="btn btn-sm btn-ghost" id="btnStartNamedTunnel">🔐 Bật Named Tunnel</button>
+            <button class="btn btn-sm btn-danger" id="btnStopTunnel">⏹️ Tắt Tunnel</button>
+          </div>
+
+          <div class="form-group">
+            <label>Link Cloudflare Worker cố định (CF_WORKER_URL)</label>
+            <input type="text" id="cfgWorkerUrl" placeholder="VD: https://superapp.estt.workers.dev" />
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Mật khẩu cập nhật KV</label>
+              <input type="text" id="cfgWorkerSecret" value="superapp2026" />
+            </div>
+            <div class="form-group flex-1">
+              <label>KV Key</label>
+              <input type="text" id="cfgKvKey" value="superapp_url" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Zero Trust Tunnel Token (chỉ cần nếu dùng tên miền riêng)</label>
+            <input type="password" id="cfgTunnelToken" placeholder="(Tùy chọn)" />
+          </div>
+          <button class="btn btn-primary" id="btnSaveCf">💾 Lưu & Đồng bộ Cloudflare</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

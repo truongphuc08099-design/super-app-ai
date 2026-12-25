@@ -1,0 +1,8 @@
+{
+  "slug": "thu-chi",
+  "app_name": "Quản lý Thu Chi",
+  "package_id": "com.superapp.thu_chi",
+  "version_name": "1.0.0",
+  "target_url": "http://192.168.1.8:8080/apps/thu-chi/",
+  "built_at": "2026-12-25T02:09:40"
+}
